@@ -56,5 +56,5 @@ const html = src('index.template.html')
   .replace('/*__JS__*/', () => js);
 if (/__[A-Z_]+__/.test(html.replace(js, ''))) throw new Error('placeholder left in the page');
 fs.writeFileSync(path.join(root, 'index.html'), html);
-fs.writeFileSync(path.join(root, '.nojekyll'), '');   // GitHub Pages: serve the files as they are
+fs.writeFileSync(path.join(root, '.nojekyll'), '\n');   // GitHub Pages: serve the files as they are
 console.log('index.html', (html.length / 1024).toFixed(0) + ' KB', html.split('\n').length + ' líneas', home ? '→ ' + home : '(sin dirección pública)', hasCard ? '+ og.png' : '');
