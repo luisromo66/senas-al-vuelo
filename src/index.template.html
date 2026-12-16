@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<!--
+  SEÑAS AL VUELO by Luis Romo — deletreo en Lengua de Señas Mexicana contra el reloj.
+  https://romo.consulting/ · contact@luisromodev.com
+
+  Cómo usarlo: abre este archivo en Chrome, Edge o Safari y acepta el permiso de la cámara.
+  La primera vez necesita internet para bajar el detector de manos (MediaPipe Hand Landmarker,
+  unos 20 MB desde cdn.jsdelivr.net y storage.googleapis.com). El video se procesa en el
+  dispositivo: no se envía ni se guarda.
+
+  Para publicarlo: súbelo tal cual a cualquier hosting estático con https.
+  Sin cámara: agrega ?demo al final de la dirección y juega con el teclado.
+  Diagnóstico del reconocedor: tecla F2.
+
+  Este archivo se genera con `npm run build` a partir de src/. Si lo editas a mano, edita
+  también la fuente para no perder cambios.
+-->
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Señas al Vuelo by Luis Romo</title>
+<meta name="description" content="Juego contrarreloj para practicar el abecedario manual de la Lengua de Señas Mexicana: deletrea cada palabra con tu mano frente a la cámara y rompe tu récord.">
+<meta name="author" content="Luis Romo">
+<meta name="theme-color" content="#1B1E57">
+<link rel="icon" href="__FAVICON__">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Señas al Vuelo">
+<meta property="og:title" content="Señas al Vuelo by Luis Romo">
+<meta property="og:description" content="Deletrea palabras en Lengua de Señas Mexicana con tu mano frente a la cámara. Cada letra que aciertas pinta una bandera: junta todas las que puedas antes de que se acabe el tiempo.">
+<meta property="og:locale" content="es_MX">
+<meta name="twitter:creator" content="@LuisRomo666">
+<!--__SITE_META__-->
+<style>
+/*__FONTS__*/
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app" data-screen="home">
+
+  <div class="stage" id="stage" data-mode="off">
+    <video id="cam" playsinline muted></video>
+    <div class="tint"></div>
+    <canvas id="fx"></canvas>
+  </div>
+
+  <!-- ======================= INICIO ======================= -->
+  <section class="screen" id="home">
+    <header class="topbar">
+      <nav aria-label="Secciones">
+        <button class="btn btn-quiet" data-go="alphabet">Abecedario</button>
+        <button class="btn btn-quiet" data-open="ovHow">Cómo se juega</button>
+        <button class="btn btn-quiet" data-open="ovSettings">Ajustes</button>
+      </nav>
+    </header>
+    <main class="hero">
+      <div class="hero-copy">
+        <h1 class="wordmark" aria-label="Señas al Vuelo by Luis Romo">
+          <span class="garland" id="titleGarland" aria-hidden="true"></span>
+          <span class="wordmark-line">
+            <span class="wordmark-sub" aria-hidden="true">al vuelo</span>
+            <a class="byline" href="https://romo.consulting/" target="_blank" rel="noopener" aria-label="by Luis Romo: abrir su página web" title="romo.consulting"><small>by</small> <b>Luis</b> <b>Romo</b></a>
+          </span>
+        </h1>
+        <nav class="redes" aria-labelledby="redesLabel">
+          <span class="redes-label" id="redesLabel">Redes sociales</span>
+          <!--__ICON_CREDIT__-->
+          <a href="https://www.instagram.com/luis.romo6" target="_blank" rel="noopener" aria-label="Instagram de Luis Romo" title="Instagram"><!--icon:brands/instagram--></a>
+          <a href="https://www.tiktok.com/@luisromo666" target="_blank" rel="noopener" aria-label="TikTok de Luis Romo" title="TikTok"><!--icon:brands/tiktok--></a>
+          <a href="https://x.com/LuisRomo666" target="_blank" rel="noopener" aria-label="X de Luis Romo" title="X"><!--icon:brands/x-twitter--></a>
+          <a href="https://www.linkedin.com/in/luisromodev" target="_blank" rel="noopener" aria-label="LinkedIn de Luis Romo" title="LinkedIn"><!--icon:brands/linkedin--></a>
+          <a href="https://romo.consulting/" target="_blank" rel="noopener" aria-label="Página web de Luis Romo" title="romo.consulting"><!--icon:solid/globe--></a>
+          <a href="mailto:contact@luisromodev.com" aria-label="Escribirle a Luis Romo por correo" title="contact@luisromodev.com"><!--icon:solid/envelope--></a>
+        </nav>
+        <p class="lede">Deletrea palabras en Lengua de Señas Mexicana con tu mano frente a la cámara. Cada letra que aciertas pinta una bandera: junta todas las que puedas antes de que se acabe el tiempo.</p>
+        <div class="pickers">
+          <div class="field">
+            <span id="lblLevel">Nivel</span>
+            <div class="seg" role="group" aria-labelledby="lblLevel" id="segLevel">
+              <button data-v="facil">Fácil</button><button data-v="normal">Normal</button><button data-v="frases">Frases</button>
+            </div>
+            <small id="levelHint"></small>
+          </div>
+          <div class="field">
+            <span id="lblTime">Tiempo</span>
+            <div class="seg" role="group" aria-labelledby="lblTime" id="segTime">
+              <button data-v="30">30 s</button><button data-v="60">60 s</button><button data-v="90">90 s</button>
+            </div>
+          </div>
+        </div>
+        <div class="cta-row">
+          <button class="btn btn-primary btn-xl" id="playBtn">Jugar</button>
+          <button class="btn" id="practiceBtn">Practicar sin reloj</button>
+        </div>
+        <p class="record-line" id="recordLine"></p>
+      </div>
+      <div class="card hero-card" aria-hidden="true">
+        <div class="card-letter" id="heroLetter">S</div>
+        <canvas id="heroHand"></canvas>
+        <p id="heroText"></p>
+      </div>
+    </main>
+    <p class="fineprint">El video de tu cámara se analiza en tu dispositivo; no se envía ni se guarda.</p>
+  </section>
+
+  <!-- ======================= JUEGO ======================= -->
+  <section class="screen" id="play">
+    <div class="timebar" id="timebar"><i id="timeFill"></i></div>
+    <div class="hud-top">
+      <div class="tag tag-time" id="timeTag"><span class="tag-num" id="timeNum">1:00</span></div>
+      <div class="hud-right">
+        <div class="tag tag-combo" id="comboTag" hidden><span class="tag-num" id="comboNum">×2</span><span class="tag-label" id="comboLabel">racha</span></div>
+        <div class="tag" id="scoreTag"><span class="tag-num" id="scoreNum">0</span><span class="tag-label" id="scoreLabel">puntos</span></div>
+      </div>
+    </div>
+    <div class="garland-zone" id="garlandZone"></div>
+    <div class="play-mid">
+      <div class="card hint-card is-off" id="hintCard">
+        <div class="card-letter" id="hintLetter">A</div>
+        <canvas id="hintHand"></canvas>
+        <p id="hintText"></p>
+        <span class="move-chip" id="hintMove" hidden></span>
+      </div>
+      <div class="status is-off" id="status" role="status"></div>
+    </div>
+    <div class="hud-bottom">
+      <div class="hud-left">
+        <span class="mode-note" id="modeNote" hidden></span>
+        <div class="practice-nav" id="practiceNav" hidden>
+          <button class="btn btn-small" id="prevLetter">Anterior</button>
+          <button class="btn btn-small" id="nextLetter">Siguiente</button>
+        </div>
+        <span class="watermark" aria-hidden="true">Señas al Vuelo by Luis Romo</span>
+      </div>
+      <button class="btn btn-small" id="skipBtn">Saltar palabra <kbd>Tab</kbd></button>
+      <button class="btn btn-small" id="pauseBtn">Pausa <kbd>Esc</kbd></button>
+    </div>
+  </section>
+
+  <!-- ======================= RESULTADOS ======================= -->
+  <section class="screen" id="results">
+    <div class="card poster">
+      <div class="poster-head"><span id="resMode"></span><span id="resBest"></span></div>
+      <div class="poster-score"><span id="resScore">0</span><small>puntos</small></div>
+      <div class="stamp" id="resStamp" hidden>¡Nuevo récord!</div>
+      <dl class="stats">
+        <div><dt>Palabras</dt><dd id="resWords">0</dd></div>
+        <div><dt>Letras</dt><dd id="resLetters">0</dd></div>
+        <div><dt>Letras por minuto</dt><dd id="resLpm">0</dd></div>
+        <div><dt>Mejor racha</dt><dd id="resStreak">0</dd></div>
+      </dl>
+      <div class="hard" id="resHard" hidden>
+        <h3>Estas letras te tomaron más tiempo. Repásalas y vuelve por el récord.</h3>
+        <div class="hard-list" id="resHardList"></div>
+      </div>
+      <div class="cta-row">
+        <button class="btn btn-primary" id="againBtn">Jugar otra vez</button>
+        <button class="btn" id="resPracticeBtn">Practicar esas letras</button>
+        <button class="btn btn-quiet" id="resHomeBtn">Inicio</button>
+      </div>
+      <p class="poster-credit"><span>Señas al Vuelo by Luis Romo</span><a href="https://romo.consulting/" target="_blank" rel="noopener">romo.consulting</a></p>
+    </div>
+  </section>
+
+  <!-- ======================= ABECEDARIO ======================= -->
+  <section class="screen" id="alphabet">
+    <header class="topbar">
+      <h2>Abecedario manual</h2>
+      <span class="legend"><i></i> lleva movimiento</span>
+      <nav><button class="btn btn-small" data-go="home">Inicio</button></nav>
+    </header>
+    <div class="alpha-layout">
+      <div class="alpha-grid" id="alphaGrid"></div>
+      <aside class="card alpha-detail" id="alphaDetail">
+        <div class="card-letter" id="alphaLetter">A</div>
+        <canvas id="alphaHand"></canvas>
+        <p id="alphaText"></p>
+        <div class="meta" id="alphaMeta"></div>
+        <div class="cta-row"><button class="btn btn-primary" id="alphaPracticeBtn">Practicar esta letra</button></div>
+      </aside>
+    </div>
+  </section>
+
+  <div id="flyLayer"></div>
+
+  <!-- ======================= CAPAS ======================= -->
+  <div class="overlay" id="ovCount"><div class="count" id="countNum">3</div></div>
+
+  <div class="overlay scrim" id="ovLoad" role="dialog" aria-modal="true" aria-labelledby="loadTitle">
+    <div class="card sheet"><div class="loader"><div class="spin"></div><div><h2 id="loadTitle">Encendiendo la cámara</h2><p id="loadText">Acepta el permiso cuando tu navegador lo pida.</p></div></div></div>
+  </div>
+
+  <div class="overlay scrim" id="ovError" role="dialog" aria-modal="true" aria-labelledby="errTitle">
+    <div class="card sheet">
+      <h2 id="errTitle">No pude usar la cámara</h2>
+      <p id="errText"></p>
+      <div class="note" id="errNote"></div>
+      <div class="cta-row">
+        <button class="btn btn-primary" id="errRetry">Intentar de nuevo</button>
+        <button class="btn" id="errDemo">Probar con el teclado</button>
+        <button class="btn btn-quiet" id="errHome" style="color:var(--tinta)">Inicio</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay scrim" id="ovPause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="card sheet">
+      <h2 id="pauseTitle">Pausa</h2>
+      <p id="pauseText">El reloj está detenido.</p>
+      <div class="cta-row">
+        <button class="btn btn-primary" id="resumeBtn">Continuar</button>
+        <button class="btn" id="restartBtn">Empezar de nuevo</button>
+        <button class="btn" id="quitBtn">Salir al inicio</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay scrim" id="ovHow" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+    <div class="card sheet">
+      <h2 id="howTitle">Cómo se juega</h2>
+      <ol>
+        <li><div><b>Lee la palabra de la guirnalda</b>La bandera amarilla es la letra que sigue.</div></li>
+        <li><div><b>Haz esa letra con tu mano</b>Sostenla un instante frente a la cámara hasta que la bandera se pinte. La carta de la esquina te muestra cómo va.</div></li>
+        <li><div><b>Suma antes de que se acabe el tiempo</b>Las letras seguidas sin atorarte arman racha y multiplican tus puntos.</div></li>
+      </ol>
+      <div class="note">Para que la cámara te lea bien: luz de frente, la mano a la altura del hombro y a medio metro de la pantalla.</div>
+      <p style="margin-top:14px;font-size:15.5px">Este juego practica el abecedario manual (dactilología), que es solo una parte de la Lengua de Señas Mexicana. La LSM tiene sus propias señas y su propia gramática.</p>
+      <div class="cta-row"><button class="btn btn-primary" data-close>Entendido</button></div>
+    </div>
+  </div>
+
+  <div class="overlay scrim" id="ovSettings" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="card sheet">
+      <h2 id="setTitle">Ajustes</h2>
+      <div class="field"><span id="lblHints">Carta de ayuda</span>
+        <div class="seg" role="group" aria-labelledby="lblHints" id="segHints"><button data-v="siempre">Siempre</button><button data-v="atorado">Si me atoro</button><button data-v="nunca">Nunca</button></div>
+        <small>Muestra cómo se hace la letra que sigue.</small></div>
+      <div class="field"><span id="lblTol">Exigencia</span>
+        <div class="seg" role="group" aria-labelledby="lblTol" id="segTol"><button data-v="relajada">Relajada</button><button data-v="normal">Normal</button><button data-v="estricta">Estricta</button></div>
+        <small>Qué tan exacta debe ser la seña para que cuente.</small></div>
+      <div class="field"><span id="lblHand">Mano con la que señas</span>
+        <div class="seg" role="group" aria-labelledby="lblHand" id="segHand"><button data-v="derecha">Derecha</button><button data-v="izquierda">Izquierda</button></div>
+        <small>Cambia la mano de las cartas. La cámara reconoce las dos.</small></div>
+      <div class="field"><span id="lblSound">Sonido</span>
+        <div class="seg" role="group" aria-labelledby="lblSound" id="segSound"><button data-v="si">Con sonido</button><button data-v="no">En silencio</button></div></div>
+      <div class="field"><span id="lblSkel">Trazo sobre tu mano</span>
+        <div class="seg" role="group" aria-labelledby="lblSkel" id="segSkel"><button data-v="si">Visible</button><button data-v="no">Oculto</button></div></div>
+      <div class="cta-row">
+        <button class="btn btn-primary" data-close>Listo</button>
+        <button class="btn" id="debugBtn">Diagnóstico</button>
+        <button class="btn" id="clearBtn">Borrar mis récords</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="debug" id="debug" hidden></div>
+  <div class="sr" aria-live="polite" id="live"></div>
+</div>
+<script type="module">
+/*__JS__*/
+</script>
+</body>
+</html>

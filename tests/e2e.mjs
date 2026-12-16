@@ -1,0 +1,24 @@
+// End-to-end run in headless Chrome using the keyboard/demo hand (no camera needed).
+import { launch, url, shot } from './browser.mjs';
+const b = await launch();
+const errors = [];
+const page = await b.newPage({ viewport: { width: 1440, height: 860 } });
+page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+await page.goto(url + '?demo=auto&t=14');
+await page.waitForTimeout(900);
+await shot(page, '01-home');
+await page.click('#playBtn');
+await page.waitForTimeout(1500); await shot(page, '02-countdown');
+await page.waitForTimeout(4200); await shot(page, '03-play-a');
+await page.waitForTimeout(2500); await shot(page, '04-play-b');
+await page.waitForTimeout(4300); await shot(page, '05-play-c');
+await page.waitForSelector('#app[data-screen="results"]', { timeout: 20000 });
+await page.waitForTimeout(1800); await shot(page, '06-results');
+const res = await page.evaluate(() => ({ score: document.getElementById('resScore').textContent, words: document.getElementById('resWords').textContent, letters: document.getElementById('resLetters').textContent, streak: document.getElementById('resStreak').textContent }));
+console.log('resultado', JSON.stringify(res));
+await page.click('#resHomeBtn'); await page.waitForTimeout(300);
+await page.click('[data-go="alphabet"]'); await page.waitForTimeout(700); await shot(page, '07-alphabet');
+console.log(errors.length ? errors.join('\n') : 'sin errores de consola');
+if (errors.length || +res.letters < 8) process.exitCode = 1;
+await b.close();

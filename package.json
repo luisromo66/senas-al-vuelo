@@ -1,0 +1,25 @@
+{
+  "name": "senas-al-vuelo",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Juego contrarreloj para practicar el abecedario manual de la Lengua de Señas Mexicana con la cámara.",
+  "author": "Luis Romo <contact@luisromodev.com> (https://romo.consulting/)",
+  "homepage": "https://luisromo66.github.io/senas-al-vuelo/",
+  "repository": "github:luisromo66/senas-al-vuelo",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "og": "node tools/build.mjs && node tools/og.mjs && node tools/build.mjs",
+    "test": "node tests/content.mjs && node tests/static.mjs && node tests/robust.mjs --n=200 --lm=0.02 --z=0.04 --ang=7 --rot=12 --min=93 && node tests/judge.mjs",
+    "test:e2e": "node tools/build.mjs && node tests/e2e.mjs && node tests/keyboard.mjs && node tests/camera.mjs && node tests/sandbox.mjs && node tests/credits.mjs",
+    "shots": "node tools/build.mjs && node tests/tour.mjs",
+    "gallery": "node tools/gallery.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.0.0",
+    "@fontsource/bowlby-one": "^5.0.0",
+    "@fortawesome/fontawesome-free": "7.3.1",
+    "@mediapipe/tasks-vision": "1.2.3",
+    "playwright": "^1.50.0"
+  }
+}
